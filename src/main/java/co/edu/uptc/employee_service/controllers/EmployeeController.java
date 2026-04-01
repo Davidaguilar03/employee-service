@@ -3,8 +3,8 @@ package co.edu.uptc.employee_service.controllers;
 import co.edu.uptc.employee_service.models.Employee;
 import co.edu.uptc.employee_service.services.EmployeeService;
 import lombok.RequiredArgsConstructor;
-import java.util.List;
 import java.util.UUID;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -17,8 +17,11 @@ public class EmployeeController {
     private final EmployeeService employeeService;
 
     @GetMapping
-    public List<Employee> getAll() {
-        return employeeService.getEmployees();
+    public Page<Employee> getAll(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "25") int size
+    ) {
+        return employeeService.getEmployees(page, size);
     }
 
     @PostMapping

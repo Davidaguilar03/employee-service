@@ -166,3 +166,35 @@ tbody tr:hover {
 .btn-danger:hover {
     box-shadow: 0 8px 16px rgba(239, 68, 68, 0.28);
 }
+
+.pagination-bar {
+    margin-top: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.pagination-meta,
+.pagination-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.pagination-meta label,
+#page-info,
+#total-info {
+    color: #475569;
+    font-size: 14px;
+}
+
+
+button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+

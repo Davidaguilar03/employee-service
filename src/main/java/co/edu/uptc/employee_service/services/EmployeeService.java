@@ -2,14 +2,16 @@ package co.edu.uptc.employee_service.services;
 
 import co.edu.uptc.employee_service.models.Employee;
 import co.edu.uptc.employee_service.repositories.EmployeeRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.util.Comparator;
-import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -19,11 +21,15 @@ public class EmployeeService {
     private final EmployeeRepository employeeRepository;
 
     @Transactional(readOnly = true)
-    public List<Employee> getEmployees() {
-        return employeeRepository.findAll()
-                .stream()
-                .sorted(Comparator.comparing(Employee::getCreatedAt).reversed())
-                .toList();
+    public Page<Employee> getEmployees(int page, int size) {
+        int safePage = Math.max(page, 0);
+        int safeSize = Math.max(1, Math.min(size, 100));
+        Pageable pageable = PageRequest.of(
+                safePage,
+                safeSize,
+                Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"))
+        );
+        return employeeRepository.findAll(pageable);
     }
 
     @Transactional

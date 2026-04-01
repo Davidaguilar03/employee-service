@@ -1,4 +1,12 @@
+const paginationState = {
+    page: 0,
+    size: 30,
+    totalPages: 0,
+    totalElements: 0
+};
+
 document.addEventListener('DOMContentLoaded', () => {
+    setupPaginationControls();
     loadEmployees();
 
     document.getElementById('employee-form').addEventListener('submit', async function (event) {
@@ -24,6 +32,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             showFeedback('Employee created successfully', false);
             this.reset();
+            paginationState.page = 0;
             await loadEmployees();
         } catch (error) {
             showFeedback(error.message, true);
@@ -33,16 +42,76 @@ document.addEventListener('DOMContentLoaded', () => {
 
 async function loadEmployees() {
     try {
-        const employees = await request('/api/employees');
-        updateUI(employees);
+        const response = await request(`/api/employees?page=${paginationState.page}&size=${paginationState.size}`);
+        const normalized = normalizeEmployeesResponse(response);
+        paginationState.totalPages = normalized.totalPages;
+        paginationState.totalElements = normalized.totalElements;
+        updateUI(normalized.employees);
+        renderPaginationInfo();
     } catch (error) {
         showFeedback(error.message, true);
     }
 }
 
+function normalizeEmployeesResponse(response) {
+    if (Array.isArray(response)) {
+        return {
+            employees: response,
+            totalPages: response.length > 0 ? 1 : 0,
+            totalElements: response.length
+        };
+    }
+
+    if (Array.isArray(response?.content)) {
+        return {
+            employees: response.content,
+            totalPages: Number.isInteger(response.totalPages) ? response.totalPages : 0,
+            totalElements: Number.isInteger(response.totalElements) ? response.totalElements : response.content.length
+        };
+    }
+
+    return {
+        employees: [],
+        totalPages: 0,
+        totalElements: 0
+    };
+}
+
+function setupPaginationControls() {
+    document.getElementById('prev-page').addEventListener('click', async () => {
+        if (paginationState.page === 0) {
+            return;
+        }
+        paginationState.page -= 1;
+        await loadEmployees();
+    });
+
+    document.getElementById('next-page').addEventListener('click', async () => {
+        if (paginationState.page >= Math.max(0, paginationState.totalPages - 1)) {
+            return;
+        }
+        paginationState.page += 1;
+        await loadEmployees();
+    });
+
+}
+
+function renderPaginationInfo() {
+    const currentPage = paginationState.totalPages === 0 ? 0 : paginationState.page + 1;
+    document.getElementById('page-info').textContent = `Page ${currentPage} of ${paginationState.totalPages}`;
+    document.getElementById('total-info').textContent = `${paginationState.totalElements} employees`;
+
+    document.getElementById('prev-page').disabled = paginationState.page === 0;
+    document.getElementById('next-page').disabled = paginationState.page >= Math.max(0, paginationState.totalPages - 1);
+}
+
 function updateUI(employees) {
     const tbody = document.querySelector('#employee-table tbody');
     tbody.innerHTML = '';
+
+    if (!Array.isArray(employees)) {
+        return;
+    }
 
     employees.forEach(emp => {
         const tr = document.createElement('tr');
@@ -70,6 +139,10 @@ async function deleteEmployee(id) {
     try {
         await request(`/api/employees/${id}`, { method: 'DELETE' });
         showFeedback('Employee deleted', false);
+        const isPageOutOfBounds = paginationState.page > 0 && paginationState.page >= paginationState.totalPages - 1;
+        if (isPageOutOfBounds) {
+            paginationState.page -= 1;
+        }
         await loadEmployees();
     } catch (error) {
         showFeedback(error.message, true);
